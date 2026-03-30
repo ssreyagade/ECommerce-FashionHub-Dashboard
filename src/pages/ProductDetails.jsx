@@ -17,56 +17,71 @@ function ProductDetails() {
     return img;
   };
 
-  useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        const res = await fetch(`${API_URL}/${id}`);
-        const data = await res.json();
-        if (!data.colors || data.colors.length === 0) {
-          data.colors = [
-            {
-              name: data.color || "Default",
-              images: data["main-image"] ? [data["main-image"]] : [""],
-            },
-          ];
-        }
-        setProduct(data);
-        setSelectedColor(data.colors[0]);
-        setCurrentImage(0);
-      } catch (err) {
-        console.error(err);
+  // ✅ Fetch product
+  const fetchProduct = async () => {
+    try {
+      const res = await fetch(`${API_URL}/${id}`);
+      const data = await res.json();
+
+      if (!data.colors || data.colors.length === 0) {
+        data.colors = [
+          {
+            name: data.color || "Default",
+            images: data["main-image"] ? [data["main-image"]] : [""],
+          },
+        ];
       }
-    };
+
+      setProduct(data);
+      setSelectedColor(data.colors[0]);
+      setCurrentImage(0);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
     fetchProduct();
   }, [id]);
 
   const nextImage = () =>
     setCurrentImage((prev) => (prev + 1) % selectedColor.images.length);
+
   const prevImage = () =>
     setCurrentImage((prev) =>
       prev === 0 ? selectedColor.images.length - 1 : prev - 1,
     );
 
+  // ✅ FIXED REVIEW LOGIC
   const handleAddReview = async () => {
     if (!reviewText.trim()) return;
+
     const updatedProduct = {
       ...product,
       reviews: [...(product.reviews || []), reviewText],
     };
-    await fetch(`${API_URL}/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updatedProduct),
-    });
-    setProduct(updatedProduct);
-    setReviewText("");
+
+    try {
+      await fetch(`${API_URL}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedProduct),
+      });
+
+      // 🔥 IMPORTANT: fetch again so it persists properly
+      fetchProduct();
+
+      setReviewText("");
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   if (!product || !selectedColor) return <p className="p-6">Loading...</p>;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-100 via-blue-50 to-purple-100 p-4 sm:p-8">
-      <div className="max-w-5xl mx-auto bg-white/80 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200 p-4 sm:p-6">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 p-4 sm:p-8">
+      <div className="max-w-5xl mx-auto bg-white p-4 sm:p-6 rounded-xl shadow-md">
         {/* Title */}
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">
           {product.name}
@@ -75,15 +90,16 @@ function ProductDetails() {
           Category: {product.category || "Unspecified"}
         </p>
 
-        {/* Responsive layout */}
+        {/* Layout */}
         <div className="flex flex-col md:flex-row gap-4">
           {/* Images */}
           <div className="flex-1">
-            <div className="relative bg-gray-100 rounded-xl h-64 md:h-72 flex items-center justify-center overflow-hidden">
+            <div className="relative bg-gray-100 rounded-lg h-64 md:h-72 flex items-center justify-center overflow-hidden">
               <img
                 src={getImageUrl(selectedColor.images[currentImage])}
                 className="max-h-full max-w-full object-contain"
               />
+
               {selectedColor.images.length > 1 && (
                 <>
                   <button
@@ -109,15 +125,17 @@ function ProductDetails() {
                   key={i}
                   src={getImageUrl(img)}
                   onClick={() => setCurrentImage(i)}
-                  className={`w-16 h-16 object-cover rounded cursor-pointer border ${i === currentImage ? "border-indigo-500" : ""}`}
+                  className={`w-14 h-14 object-cover rounded cursor-pointer border ${
+                    i === currentImage ? "border-indigo-500" : ""
+                  }`}
                 />
               ))}
             </div>
           </div>
 
-          {/* Product Details */}
+          {/* Details */}
           <div className="flex-1">
-            {/* Color selection */}
+            {/* Colors */}
             <div className="flex flex-wrap gap-2 mb-4">
               {product.colors.map((c) => (
                 <button
@@ -126,7 +144,11 @@ function ProductDetails() {
                     setSelectedColor(c);
                     setCurrentImage(0);
                   }}
-                  className={`px-3 py-1 rounded-full border text-sm ${selectedColor.name === c.name ? "bg-indigo-500 text-white" : "bg-white text-gray-700"}`}
+                  className={`px-3 py-1 rounded-full border text-sm ${
+                    selectedColor.name === c.name
+                      ? "bg-indigo-500 text-white"
+                      : "bg-white text-gray-700"
+                  }`}
                 >
                   {c.name}
                 </button>
@@ -134,15 +156,15 @@ function ProductDetails() {
             </div>
 
             {/* Info */}
-            <div className="grid grid-cols-2 gap-2 text-gray-700 mb-4 sm:mb-6">
+            <div className="grid grid-cols-2 gap-2 text-gray-700 mb-4">
               <p className="flex items-center gap-1">
                 <FaDollarSign /> ₹{product.price}
               </p>
               <p className="flex items-center gap-1">
-                <FaBoxes /> {product.quantity} items
+                <FaBoxes /> {product.quantity}
               </p>
               <p className="flex items-center gap-1">
-                <FaRuler /> Size: {product.size}
+                <FaRuler /> {product.size}
               </p>
               <p className="flex items-center gap-1">
                 <FaPalette /> {selectedColor.name}
@@ -151,29 +173,30 @@ function ProductDetails() {
 
             {/* Reviews */}
             <div>
-              <h2 className="text-lg sm:text-xl font-bold mb-2">
-                Customer Reviews
-              </h2>
+              <h2 className="text-lg font-bold mb-2">Customer Reviews</h2>
+
               <div className="flex flex-col sm:flex-row gap-2 mb-3">
                 <input
                   value={reviewText}
                   onChange={(e) => setReviewText(e.target.value)}
                   placeholder="Write a review..."
-                  className="flex-1 border rounded-xl p-2 sm:p-3 focus:ring-2 focus:ring-indigo-400 outline-none"
+                  className="flex-1 border rounded-lg p-2 focus:ring-2 focus:ring-indigo-400 outline-none"
                 />
                 <button
                   onClick={handleAddReview}
-                  className="bg-indigo-500 text-white px-4 py-2 rounded-xl hover:bg-indigo-600 transition"
+                  className="bg-indigo-500 text-white px-4 py-2 rounded-lg hover:bg-indigo-600"
                 >
                   Submit
                 </button>
               </div>
-              <div className="space-y-2">
+
+              {/* ✅ DISPLAY REVIEWS */}
+              <div className="space-y-2 max-h-40 overflow-y-auto">
                 {(product.reviews || []).length > 0 ? (
                   product.reviews.map((r, i) => (
                     <div
                       key={i}
-                      className="bg-gray-100 p-2 sm:p-3 rounded-lg text-gray-700"
+                      className="bg-gray-100 p-2 rounded text-gray-700"
                     >
                       {r}
                     </div>

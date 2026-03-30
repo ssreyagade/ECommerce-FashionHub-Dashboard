@@ -10,8 +10,8 @@ function Sidebar({ children }) {
     { name: "Employees", path: "/employees" },
     { name: "Inventory", path: "/inventory" },
     { name: "Orders", path: "/orders" },
-    { name: "logout", path: "/logout" },
     { name: "invoice", path: "/invoice" },
+    { name: "logout", path: "/logout" },
   ];
 
   return (

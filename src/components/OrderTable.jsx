@@ -51,9 +51,9 @@ function OrdersTable() {
                 </td>
                 <td className="border p-2">{order.productName}</td>
                 <td className="border p-2">{order.category}</td>
-                <td className="border p-2">${order.price}</td>
+                <td className="border p-2">₹{order.price}</td>
                 <td className="border p-2">{order.quantity}</td>
-                <td className="border p-2">${order.price * order.quantity}</td>
+                <td className="border p-2">₹{order.price * order.quantity}</td>
                 <td className="border p-2 text-green-600 font-bold">
                   Confirmed
                 </td>

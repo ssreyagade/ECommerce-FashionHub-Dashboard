@@ -1,30 +1,48 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+  CartesianGrid,
+} from "recharts";
 
 function Dashboard() {
   const navigate = useNavigate();
+
   const [employeesCount, setEmployeesCount] = useState(0);
   const [productsCount, setProductsCount] = useState(0);
   const [ordersCount, setOrdersCount] = useState(0);
-  const [salesStats, setSalesStats] = useState({
-    total: 0,
-    average: 0,
-    min: 0,
-    max: 0,
-  });
+
+  const [barData, setBarData] = useState([]);
+  const [lineData, setLineData] = useState([]);
+  const [pieData, setPieData] = useState([]);
+  const [areaData, setAreaData] = useState([]);
 
   const API_EMPLOYEES = "http://localhost:3000/employees";
   const API_PRODUCTS = "http://localhost:3000/products";
   const API_ORDERS = "http://localhost:3000/orders";
 
   useEffect(() => {
-    const fetchCounts = async () => {
+    const fetchData = async () => {
       try {
         const [empRes, prodRes, ordRes] = await Promise.all([
           fetch(API_EMPLOYEES),
           fetch(API_PRODUCTS),
           fetch(API_ORDERS),
         ]);
+
         const [empData, prodData, ordData] = await Promise.all([
           empRes.json(),
           prodRes.json(),
@@ -35,20 +53,58 @@ function Dashboard() {
         setProductsCount(prodData.length);
         setOrdersCount(ordData.length);
 
-        // Sales Analysis
-        if (prodData.length > 0) {
-          const prices = prodData.map((p) => Number(p.price) || 0);
-          const total = prices.reduce((a, b) => a + b, 0);
-          const average = Math.round(total / prices.length);
-          const min = Math.min(...prices);
-          const max = Math.max(...prices);
-          setSalesStats({ total, average, min, max });
-        }
+        const prices = prodData.map((p) => Number(p.price) || 0);
+
+        const total = prices.reduce((a, b) => a + b, 0);
+        const avg = Math.round(total / (prices.length || 1));
+        const min = Math.min(...prices);
+        const max = Math.max(...prices);
+
+        // BAR
+        setBarData([
+          { name: "Min", value: min },
+          { name: "Avg", value: avg },
+          { name: "Max", value: max },
+          { name: "Total", value: total },
+        ]);
+
+        // LINE
+        setLineData(
+          prices.map((p, i) => ({
+            name: `P${i + 1}`,
+            price: p,
+          })),
+        );
+
+        // PIE
+        const categoryMap = {};
+        prodData.forEach((p) => {
+          categoryMap[p.category] = (categoryMap[p.category] || 0) + 1;
+        });
+
+        setPieData(
+          Object.keys(categoryMap).map((key) => ({
+            name: key,
+            value: categoryMap[key],
+          })),
+        );
+
+        // AREA
+        let cumulative = 0;
+        const area = prices.map((p, i) => {
+          cumulative += p;
+          return {
+            name: `P${i + 1}`,
+            total: cumulative,
+          };
+        });
+        setAreaData(area);
       } catch (err) {
         console.error(err);
       }
     };
-    fetchCounts();
+
+    fetchData();
   }, []);
 
   const cards = [
@@ -72,44 +128,24 @@ function Dashboard() {
     },
   ];
 
-  const salesCards = [
-    {
-      title: "Total Sales",
-      value: `₹${salesStats.total}`,
-      bg: "from-yellow-400 via-yellow-500 to-yellow-600",
-    },
-    {
-      title: "Average Price",
-      value: `₹${salesStats.average}`,
-      bg: "from-purple-400 via-purple-500 to-purple-600",
-    },
-    {
-      title: "Minimum Price",
-      value: `₹${salesStats.min}`,
-      bg: "from-red-400 via-red-500 to-red-600",
-    },
-    {
-      title: "Maximum Price",
-      value: `₹${salesStats.max}`,
-      bg: "from-teal-400 via-teal-500 to-teal-600",
-    },
-  ];
+  const COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444"];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white/70 via-gray-100/70 to-white/70 flex justify-center p-4 pt-24">
-      <div className="w-full max-w-4xl bg-white/80 backdrop-blur-md rounded-2xl p-6 shadow-lg">
-        {/* Dashboard Title */}
-        <h1 className="text-3xl font-bold mb-8 text-gray-700 text-center">
-          Dashboard
+    <div className="w-full max-w-4xl bg-white/30 backdrop-blur-xl border border-white/40 rounded-2xl p-6 shadow-2xl">
+      {/* 🔥 GLASS CONTAINER */}
+      <div className="w-full max-w-4xl bg-white/30 backdrop-blur-xl border border-white/40 rounded-2xl p-6 shadow-2xl">
+        {/* TITLE */}
+        <h1 className="text-3xl font-bold mb-8 text-center text-gray-700">
+          Dashboard Analytics
         </h1>
 
-        {/* Top 3 Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        {/* CARDS */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
           {cards.map((card) => (
             <div
               key={card.title}
               onClick={card.onClick}
-              className={`cursor-pointer bg-gradient-to-r ${card.bg} text-white p-6 rounded-xl shadow-lg transform transition-transform duration-300 hover:scale-105`}
+              className={`cursor-pointer bg-gradient-to-r ${card.bg} text-white p-6 rounded-xl shadow-lg hover:scale-105 transition`}
             >
               <h2 className="text-xl font-semibold mb-4">{card.title}</h2>
               <p className="text-3xl font-bold">{card.count}</p>
@@ -117,20 +153,72 @@ function Dashboard() {
           ))}
         </div>
 
-        {/* Sales Analysis Section */}
-        <h2 className="text-2xl font-bold mb-4 text-gray-700 text-center">
-          Sales Analysis
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {salesCards.map((card) => (
-            <div
-              key={card.title}
-              className={`bg-gradient-to-r ${card.bg} text-white p-4 rounded-xl shadow-lg flex flex-col items-center justify-center`}
-            >
-              <p className="font-medium text-lg mb-2">{card.title}</p>
-              <p className="text-2xl font-bold">{card.value}</p>
-            </div>
-          ))}
+        {/* CHARTS */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* BAR */}
+          <div className="bg-white/60 backdrop-blur-md p-4 rounded-xl shadow">
+            <h3 className="text-center font-semibold mb-2">Sales Comparison</h3>
+            <ResponsiveContainer width="100%" height={250}>
+              <BarChart data={barData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="value" fill="#6366f1" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* LINE */}
+          <div className="bg-white/60 backdrop-blur-md p-4 rounded-xl shadow">
+            <h3 className="text-center font-semibold mb-2">Price Trend</h3>
+            <ResponsiveContainer width="100%" height={250}>
+              <LineChart data={lineData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Line type="monotone" dataKey="price" stroke="#22c55e" />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* PIE */}
+          <div className="bg-white/60 backdrop-blur-md p-4 rounded-xl shadow">
+            <h3 className="text-center font-semibold mb-2">
+              Category Distribution
+            </h3>
+            <ResponsiveContainer width="100%" height={250}>
+              <PieChart>
+                <Pie data={pieData} dataKey="value" outerRadius={80} label>
+                  {pieData.map((_, index) => (
+                    <Cell key={index} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* AREA */}
+          <div className="bg-white/60 backdrop-blur-md p-4 rounded-xl shadow">
+            <h3 className="text-center font-semibold mb-2">Cumulative Sales</h3>
+            <ResponsiveContainer width="100%" height={250}>
+              <AreaChart data={areaData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Area
+                  type="monotone"
+                  dataKey="total"
+                  stroke="#f59e0b"
+                  fill="#fde68a"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
     </div>

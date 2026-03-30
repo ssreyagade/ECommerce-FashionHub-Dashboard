@@ -8,6 +8,7 @@ import Orders from "./pages/Orders";
 import OrderTable from "./pages/OrderTable";
 import ProductDetails from "./pages/ProductDetails";
 import Invoice from "./pages/Invoice";
+import NotFound from "./pages/NotFound";
 
 function App() {
   return (
@@ -34,6 +35,7 @@ function App() {
                   <Route path="/ordertable" element={<OrderTable />} />
                   <Route path="/product/:id" element={<ProductDetails />} />
                   <Route path="/invoice" element={<Invoice />} />
+                  <Route path="*" element={<NotFound />} />
                 </Routes>
               </div>
             </div>
