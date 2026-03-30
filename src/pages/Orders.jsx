@@ -74,7 +74,7 @@ function Orders() {
 
                 <td className="p-3">{order.productName}</td>
                 <td className="p-3">{order.category}</td>
-                <td className="p-3">${order.price}</td>
+                <td className="p-3">₹{order.price}</td>
                 <td className="p-3">{order.quantity}</td>
                 <td className="p-3 font-semibold">
                   ₹{order.price * order.quantity}
